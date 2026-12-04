@@ -181,15 +181,20 @@ struct SizePickerView: View {
         homeBank = result.bank.mergingSmallBuiltin()
     }
 
-    /// 一格的样子：只有标题；选中的用松绿色底。
+    /// 一格的样子：标题加迷你盘面；选中的用松绿色底。
     private func chipLabel(_ chip: BoardPreset, isSelected: Bool) -> some View {
-        Text(chip.title)
-            .font(.headline)
-            .foregroundStyle(isSelected ? AppTheme.onButtonText : AppTheme.primaryText)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(isSelected ? AppTheme.pineGreen : AppTheme.raisedSurface)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .contentShape(Rectangle()) // 点文字旁边的空白也算点到这一格
+        VStack(spacing: 4) {
+            Text(chip.title)
+                .font(.headline)
+            MiniBoardView(rules: chip.rules, tint: isSelected ? AppTheme.onButtonText : AppTheme.boxLine)
+                .frame(height: 40)
+        }
+        .foregroundStyle(isSelected ? AppTheme.onButtonText : AppTheme.primaryText)
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .padding(.vertical, 6)
+        .background(isSelected ? AppTheme.pineGreen : AppTheme.raisedSurface)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .contentShape(Rectangle()) // 点文字旁边的空白也算点到这一格
     }
 }
 

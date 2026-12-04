@@ -104,17 +104,17 @@ struct BoardGridView: View {
         }
     }
 
-    /// 候选数画成 3x3 小格；数字 n 放在第 (n-1)/3 行、(n-1)%3 列。
+    /// 候选数按棋盘边长排：4×4 是 2×2，5×5 是 3 列 2 行，9×9 仍是 3×3。
     @ViewBuilder
     private func candidateGrid(for cell: BoardCellState, side: CGFloat) -> some View {
         if cell.value == 0, !cell.candidates.isEmpty {
-            let miniSide = side / 3
+            let layout = CandidateGridLayout(boardSize: rules.size)
+            let miniSide = side / CGFloat(max(layout.columns, layout.rows))
             VStack(spacing: 0) {
-                ForEach(0 ..< 3, id: \.self) { miniRow in
+                ForEach(0 ..< layout.rows, id: \.self) { miniRow in
                     HStack(spacing: 0) {
-                        ForEach(0 ..< 3, id: \.self) { miniColumn in
-                            let digit = miniRow * 3 + miniColumn + 1
-                            Text(cell.candidates.contains(digit) ? String(digit) : "")
+                        ForEach(0 ..< layout.columns, id: \.self) { miniColumn in
+                            Text(layout.text(atRow: miniRow, column: miniColumn, candidates: cell.candidates))
                                 .font(.system(size: max(miniSide * 0.7, 1), design: .rounded))
                                 .foregroundStyle(AppTheme.secondaryText)
                                 .frame(width: miniSide, height: miniSide)
