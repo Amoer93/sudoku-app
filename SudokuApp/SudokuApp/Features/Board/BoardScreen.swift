@@ -98,60 +98,32 @@ private struct BoardContentView: View {
     @Environment(PuzzleProgressModel.self) private var progress: PuzzleProgressModel?
     // 后台评级完成后才变 true
     @State private var needsTrial = false
-    @AppStorage("showCandidates") private var showCandidates = false
-    @AppStorage(BoardHighlightStyle.storageKey) private var highlightPeers = BoardHighlightStyle.defaultEnabled
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if needsTrial {
-                    TrialTagView()
+        BoardWideLayout(model: model, showsTrialTag: needsTrial, onClearAll: clearEntries)
+            .background(AppTheme.pageBackground.ignoresSafeArea())
+            .navigationTitle(model.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .task {
+                await model.refreshSolutionCount()
+            }
+            .task {
+                if let bankEntry {
+                    needsTrial = await TrialTagCache.shared.needsTrial(for: bankEntry)
                 }
-                status
-                layerControls
-                candidatesToggle
-                board
-                controls
-                filterToggles
-                NumberPadView(
-                    size: model.rules.size,
-                    isEnabled: model.canEnter,
-                    disabledDigits: model.disabledValues,
-                    onDigit: { digit in
-                        model.enter(digit)
-                    },
-                    onClear: {
-                        model.clearSelected()
+            }
+            .onAppear {
+                if let identity {
+                    // 只有内置题才占难度档位；导入的题不带难度，免得挤掉同一档内置题的 ▶
+                    let difficulty = bankEntry?.source == .builtin ? identity.difficulty : nil
+                    progress?.setLastPlayed(id: identity.id, difficulty: difficulty, size: identity.size)
+                    model.onPlayerCompleted = {
+                        progress?.markCompleted(id: identity.id)
+                        autosave?.clear()
                     }
-                )
-            }
-            .padding()
-            .frame(maxWidth: 520)
-            .frame(maxWidth: .infinity)
-        }
-        .background(AppTheme.pageBackground.ignoresSafeArea())
-        .navigationTitle(model.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .task {
-            await model.refreshSolutionCount()
-        }
-        .task {
-            if let bankEntry {
-                needsTrial = await TrialTagCache.shared.needsTrial(for: bankEntry)
-            }
-        }
-        .onAppear {
-            if let identity {
-                // 只有内置题才占难度档位；导入的题不带难度，免得挤掉同一档内置题的 ▶
-                let difficulty = bankEntry?.source == .builtin ? identity.difficulty : nil
-                progress?.setLastPlayed(id: identity.id, difficulty: difficulty, size: identity.size)
-                model.onPlayerCompleted = {
-                    progress?.markCompleted(id: identity.id)
-                    autosave?.clear()
                 }
             }
-        }
-        .autosaving(autosave, model: model)
+            .autosaving(autosave, model: model)
     }
 
     private func clearEntries() {
@@ -162,161 +134,6 @@ private struct BoardContentView: View {
         }
     }
 
-    private var status: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(model.statusText)
-                .font(.subheadline)
-                .foregroundStyle(model.statusIsWarning ? Color.red : Color.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(model.solutionCountText)
-                .font(.footnote)
-                .foregroundStyle(model.solutionCountIsWarning ? Color.red : Color.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var board: some View {
-        BoardGridView(
-            rules: model.rules,
-            cells: model.cellStates(showingCandidates: showCandidates, highlightingPeers: highlightPeers)
-        ) { index in
-            model.select(index: index)
-        }
-        .opacity(model.isSolving ? 0.55 : 1)
-        .allowsHitTesting(!model.isSolving)
-    }
-
-    private var controls: some View {
-        HStack(spacing: 8) {
-            BoardActionButton(
-                title: BoardCopy.undo,
-                systemImage: "arrow.uturn.backward",
-                hint: BoardCopy.undoHint,
-                isEnabled: model.canUndo,
-                action: {
-                    model.undo()
-                }
-            )
-            BoardActionButton(
-                title: BoardCopy.redo,
-                systemImage: "arrow.uturn.forward",
-                hint: BoardCopy.redoHint,
-                isEnabled: model.canRedo,
-                action: {
-                    model.redo()
-                }
-            )
-            BoardActionButton(
-                title: BoardCopy.clearAll,
-                systemImage: "eraser",
-                hint: BoardCopy.clearAllHint,
-                isEnabled: model.canClear,
-                action: {
-                    clearEntries()
-                }
-            )
-            BoardActionButton(
-                title: BoardCopy.hint,
-                systemImage: "lightbulb",
-                hint: BoardCopy.hintHint,
-                isEnabled: !model.isSolving,
-                action: {
-                    model.showHint()
-                }
-            )
-            // 「全解」紧跟在「提示」后面
-            solveButton
-        }
-    }
-
-    /// 蒙版控制放在棋盘上方，一行排完。
-    private var layerControls: some View {
-        HStack(spacing: 8) {
-            // 0 层没有状态可说，不显示这行字
-            if model.currentLayerDepth > 0 {
-                Text(BoardCopy.layerStatus(model.currentLayerDepth))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            Spacer(minLength: 0)
-            LayerCapsuleButton(
-                title: BoardCopy.startLayer,
-                systemImage: "square.3.layers.3d",
-                hint: BoardCopy.startLayerHint,
-                isEnabled: model.canStartLayer,
-                action: {
-                    model.startLayer()
-                }
-            )
-            LayerCapsuleButton(
-                title: BoardCopy.rollbackLayer,
-                systemImage: "arrow.uturn.backward.circle",
-                hint: BoardCopy.rollbackLayerHint,
-                isEnabled: model.canRollbackLayer,
-                action: {
-                    model.rollbackLayer()
-                }
-            )
-        }
-    }
-
-    /// 候选数开关放在蒙版控件下面，占一小行。
-    private var candidatesToggle: some View {
-        Toggle(BoardCopy.showCandidates, isOn: $showCandidates)
-            .toggleStyle(.switch)
-            .tint(AppTheme.pineGreen)
-            .controlSize(.small)
-            .font(.caption)
-            .accessibilityHint(BoardCopy.showCandidatesHint)
-    }
-
-    /// 「灰掉不能填的」和「点亮相关格子」两个开关并排放，小字号。
-    private var filterToggles: some View {
-        HStack(spacing: 16) {
-            Toggle(BoardCopy.autoFilter, isOn: $model.isAutoFilterOn)
-                .accessibilityHint(BoardCopy.autoFilterHint)
-            Toggle(BoardCopy.highlightPeers, isOn: $highlightPeers)
-                .accessibilityHint(BoardCopy.highlightPeersHint)
-        }
-        .toggleStyle(.switch)
-        .tint(AppTheme.pineGreen)
-        .controlSize(.small)
-        .font(.caption)
-    }
-
-    private var solveButton: some View {
-        Button {
-            Task {
-                await model.autoSolve()
-            }
-        } label: {
-            solveLabel
-        }
-        .buttonStyle(PrimaryButtonStyle())
-        .disabled(model.isSolving)
-        .accessibilityLabel(model.isSolving ? BoardCopy.solving : BoardCopy.autoSolve)
-    }
-
-    private var solveLabel: some View {
-        // 图标在上、标题在下，和同一行的其他按钮保持一样的尺寸
-        VStack(spacing: 2) {
-            if model.isSolving {
-                ProgressView()
-                    .controlSize(.small)
-            } else {
-                Image(systemName: "wand.and.stars")
-                    .accessibilityHidden(true)
-            }
-            Text(BoardCopy.autoSolve)
-                .font(.caption)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity, minHeight: 44)
-    }
 }
 
 #Preview {

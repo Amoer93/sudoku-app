@@ -39,6 +39,11 @@ enum BoardCopy {
     static let startLayerHint = "开始试试。这之后填的数字，会换成新的颜色。"
     static let rollbackLayer = "不试了"
     static let rollbackLayerHint = "取消这次试试，这次填的数字都会清掉。"
+    static let more = "更多"
+    static let moreHint = "重做、清空、全解和显示开关都在这里。"
+    static let solveConfirmMessage = "全解会把答案都填上，这就不算你自己做完啦。确定要看答案吗？"
+    static let solveConfirm = "看答案"
+    static let solveCancel = "先不了"
 }
 
 extension BoardCopy {

@@ -2,7 +2,7 @@ import SudokuEngine
 
 /// 首页进度文案。测试直接断言这些字符串。
 enum ProgressCopy {
-    static let intro = "选一个难度，再点一道题开始吧！"
+    static let intro = "先选一个棋盘，再选难度，然后点一道题开始吧！"
     static let zeroDone = "还没做完过题，从第 1 题开始吧！"
     static let allDone = "这一档全部做完啦，你太厉害了！"
     // 首页不再显示这一句（和顶部欢迎语重复），只用来表示「说不出上次玩的是哪道」

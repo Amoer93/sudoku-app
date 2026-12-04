@@ -54,19 +54,6 @@ struct BoardActionButton: View {
     }
 }
 
-/// 主按钮：松绿底、浅色字。只用在棋盘页的「全解」。
-struct PrimaryButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(AppTheme.onButtonText)
-            .background(AppTheme.pineGreen, in: RoundedRectangle(cornerRadius: 8))
-            // 按下或不可用时只降透明度一次，不发光
-            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.5)
-    }
-}
-
 /// 次按钮：松绿字、安静的浅底，按下时换成松绿浅底。
 struct SecondaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
